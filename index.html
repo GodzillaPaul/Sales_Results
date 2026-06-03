@@ -1,1 +1,1002 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TP767 x TP567 x TP512 x TP591 業績報榜</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Montserrat:wght@600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+:root{
+  --bg-dark:#07090e;
+  --surface-card:rgba(22,28,45,.65);
+  --surface-hover:rgba(30,41,67,.85);
+  --fubon-blue:#00b4d8;
+  --gold-primary:#f39c12;
+  --gold-gradient:linear-gradient(135deg,#f39c12 0%,#f1c40f 100%);
+  --gold-glow:0 0 20px rgba(241,196,15,.4);
+  --text-primary:#fff;
+  --text-muted:#8a99ad;
+  --text-gold:#f1c40f;
+  --font-zh:'Noto Sans TC',sans-serif;
+  --font-en:'Montserrat',sans-serif;
+  --font-display:'Cinzel',serif;
+  --fs-cover:4.2em; --fs-heading:2.8em; --fs-body:1.2em;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg-dark);color:var(--text-primary);font-family:var(--font-zh);-webkit-font-smoothing:antialiased;overflow:hidden}
+html.scroll-mode,html.scroll-mode body{height:auto;overflow:auto}
 
+@keyframes heroReveal{from{opacity:0;transform:translateY(30px) scale(.95);filter:blur(10px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.animate-item{opacity:0;animation:heroReveal .6s cubic-bezier(.16,1,.3,1) forwards}
+
+.deck{position:relative;width:100%;height:100vh}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:flex-start;padding:3em 4.5em 4.2em;background:var(--bg-dark);overflow:hidden;font-size:clamp(9px,1.2vw,15px)}
+
+/* scroll mode */
+html.scroll-mode .deck{height:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:#0a0a0a}
+html.scroll-mode .slide{position:relative;display:flex!important;width:100%;min-height:56.25vw;border-radius:6px}
+@media(max-width:768px){
+  html.scroll-mode .slide{font-size:clamp(11px,2.9vw,15px);padding:1.8em 1.8em 4.5em;min-height:0;height:auto;overflow:visible}
+  html.scroll-mode .slide .slide-sig{left:1.8em}
+  html.scroll-mode .slide .slide-pg{right:1.8em}
+}
+
+/* grid mode */
+html.grid-mode body{overflow:auto;background:#0a0a0a}
+html.grid-mode .deck{height:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;padding:64px 20px 20px}
+html.grid-mode .slide{position:relative!important;display:flex!important;overflow:hidden!important;cursor:pointer;border-radius:8px;outline:2px solid transparent;transition:outline .15s}
+html.grid-mode .slide:hover{outline-color:var(--gold-primary)}
+html.grid-mode .slide.grid-current{outline-color:var(--gold-primary);box-shadow:var(--gold-glow)}
+html.grid-mode .slide::after{content:attr(data-slide-num);position:absolute;bottom:calc(8px/var(--grid-zoom,1));right:calc(10px/var(--grid-zoom,1));font-size:calc(11px/var(--grid-zoom,1));font-weight:700;color:rgba(255,255,255,.55);pointer-events:none;z-index:1}
+
+/* cover */
+.slide.cover{
+  background:
+    radial-gradient(circle at 78% 18%,rgba(0,180,216,.16) 0%,transparent 46%),
+    radial-gradient(circle at 18% 82%,rgba(241,196,15,.10) 0%,transparent 42%),
+    linear-gradient(118deg,#05070b 0%,#09111c 54%,#0d1b2a 100%);
+  justify-content:center;align-items:center;text-align:center;
+}
+.slide.cover::before{content:"";position:absolute;inset:2.4em 3.2em;border:1px solid rgba(255,255,255,.045);border-radius:24px;pointer-events:none}
+.cover-eyebrow{font-family:var(--font-display);font-size:1.16em;color:var(--gold-primary);letter-spacing:.42em;margin-bottom:1.05em;text-shadow:var(--gold-glow)}
+.slide.cover h1{font-weight:900;color:#fff;letter-spacing:.035em;line-height:1.12;background:none;-webkit-text-fill-color:initial;max-width:94vw;text-wrap:balance}
+.cover-title-main{display:block;font-family:var(--font-en);font-size:clamp(2.45em,4.4vw,4.7em);white-space:nowrap;background:linear-gradient(180deg,#fff 0%,#dbe7f0 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.cover-title-sub{display:block;font-size:clamp(2.15em,4vw,4.25em);margin-top:.12em;background:linear-gradient(180deg,#fff 0%,#c8d6e0 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.cover-unitline{display:flex;gap:.75em;margin:1.55em 0 0;flex-wrap:wrap;justify-content:center}
+.cover-unitline span{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:.42em 1.25em;font-family:var(--font-en);font-weight:800;color:var(--fubon-blue);letter-spacing:1px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.cover-bigstat{display:flex;gap:1em;margin-top:1.5em;flex-wrap:wrap;justify-content:center}
+.cover-bigstat .stat{min-width:10em;padding:.9em 1.1em;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);backdrop-filter:blur(10px);transition:all .3s}
+.cover-bigstat .stat:hover{border-color:var(--gold-primary);background:rgba(241,196,15,.035);transform:translateY(-3px)}
+.cover-bigstat .v{font-family:var(--font-en);font-size:2em;font-weight:900;color:var(--text-primary)}
+.cover-bigstat .v.gold{color:var(--text-gold);text-shadow:var(--gold-glow)}
+.cover-bigstat .l{font-size:.82em;color:var(--text-muted);font-weight:800;margin-top:.35em;letter-spacing:1px}
+.cover-panel{margin-top:1.7em;display:flex;flex-wrap:wrap;gap:.8em 1em;align-items:center;justify-content:center}
+.cover-btn{background:var(--gold-gradient);color:#000;border:0;border-radius:8px;padding:.72em 2.15em;font-size:1.08em;font-weight:900;cursor:pointer;transition:all .2s;box-shadow:var(--gold-glow);font-family:var(--font-zh);letter-spacing:.03em}
+.cover-btn:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.cover-select{background:#161c2d;color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:7px;padding:.48em .9em;font-size:.95em;font-family:var(--font-zh);cursor:pointer}
+.cover-status.labelbox{display:inline-flex;align-items:center;gap:.5em;background:rgba(255,255,255,.025);padding:.45em .95em;border-radius:8px;border:1px solid rgba(255,255,255,.06);font-size:.88em;color:var(--text-muted)}
+.cover-hint{margin-top:1.05em;font-size:.86em;color:var(--text-muted);font-weight:600;opacity:.72}
+.cover-warn{margin-top:1em;font-size:.9em;color:var(--gold-primary);max-width:48em;line-height:1.6;text-align:center;font-weight:700}
+
+/* content slide common */
+.slide h2{font-size:3.15em;font-weight:900;background:linear-gradient(90deg,#fff,var(--fubon-blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:.2em}
+.slide h2 .h2-page{font-size:.45em;color:var(--text-muted);margin-left:.5em;-webkit-text-fill-color:var(--text-muted);background:none;font-weight:700}
+.section-note{color:var(--text-muted);font-size:1.22em;margin-bottom:1.2em;font-weight:700}
+
+/* projection daily report layout: fixed one-screen report */
+.slide.day-slide{padding:2.55em 4.35em 3.85em;background:#07090e}
+.day-top{display:grid;grid-template-columns:minmax(30em,1fr) auto;align-items:start;gap:1.35em;margin-bottom:.85em}
+.day-title h2{font-size:2.62em;line-height:1.05;margin:0 0 .22em;white-space:nowrap;letter-spacing:.02em}
+.day-title .section-note{font-size:.82em;margin:0;color:var(--text-muted);letter-spacing:.04em;line-height:1.35}
+.day-summary{display:flex;gap:.62em;justify-content:flex-end;align-items:stretch;flex-wrap:nowrap;margin:.1em 0 0}
+.ds-item{background:rgba(22,28,45,.90);border-left:3px solid var(--fubon-blue);padding:.56em .82em .55em;border-radius:0 8px 8px 0;min-width:8.25em;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.ds-item.gold-branch{border-left-color:var(--gold-primary)}
+.ds-v{font-family:var(--font-en);font-size:1.62em;line-height:1;font-weight:900;color:#fff;letter-spacing:.01em;white-space:nowrap}
+.ds-item.gold-branch .ds-v{color:var(--text-gold);text-shadow:none}
+.ds-l{font-size:.68em;color:var(--text-muted);margin-top:.28em;font-weight:900;letter-spacing:.04em;white-space:nowrap}
+
+/* Daily report pages keep the achievement rate for the dedicated unit slide, not here. */
+.day-slide .day-unitstrip{display:none!important}
+.day-unitstrip{margin:.25em 0 .65em;font-size:.84em;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:.25em .9em;align-items:center;padding:.44em .85em;background:rgba(255,255,255,.018);border:1px solid rgba(255,255,255,.045);border-radius:8px}
+.day-unitstrip .label{color:var(--text-muted);font-weight:800;letter-spacing:.04em}
+.day-unitstrip .ut-tag{color:#fff;font-weight:800}
+.day-unitstrip b{color:var(--fubon-blue);font-family:var(--font-en),var(--font-zh);font-weight:900;margin-left:.25em}
+.day-unitstrip b.good{color:var(--text-gold)}
+
+/* fixed projection table: no inner scroll, rows fill the stage */
+.report-table-wrap{flex:1;overflow:hidden;background:rgba(22,28,45,.75);border-radius:12px;border:1px solid rgba(255,255,255,.06);backdrop-filter:blur(20px);min-height:0;box-shadow:0 18px 42px rgba(0,0,0,.18)}
+.report-table{width:100%;height:100%;border-collapse:collapse;text-align:left;table-layout:fixed}
+.report-table th{height:3.0em;background:rgba(10,15,28,.92);padding:.5em 1em;font-weight:900;color:var(--text-muted);border-bottom:1px solid rgba(255,255,255,.12);font-size:1.16em;text-transform:uppercase;letter-spacing:.08em;position:static;white-space:nowrap}
+.report-table td{padding:.44em 1em;border-bottom:1px solid rgba(255,255,255,.038);font-size:1.43em;color:#e2e8f0;vertical-align:middle;line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.report-table tbody tr:last-child td{border-bottom:0}
+.report-table tbody tr:hover td{background:var(--surface-hover)}
+.r-rank{display:inline-flex;align-items:center;justify-content:center;width:1.72em;height:1.72em;border-radius:50%;background:#1e293b;color:var(--text-muted);font-weight:900;font-family:var(--font-en);font-size:1.16em}
+.r-rank.r1{background:var(--gold-gradient);color:#000;box-shadow:var(--gold-glow)}
+.r-rank.r2{background:linear-gradient(135deg,#e2e8f0 0%,#cbd5e1 100%);color:#000}
+.r-rank.r3{background:linear-gradient(135deg,#ff758c 0%,#ff7eb3 100%);color:#fff}
+.r-name{font-weight:900;color:#fff;font-size:1.24em;letter-spacing:.02em}
+.r-office{font-size:.56em;color:var(--text-muted);margin-left:.5em;background:rgba(255,255,255,.055);padding:.12em .42em;border-radius:4px;font-weight:900}
+.r-fyc{font-weight:900;color:var(--fubon-blue);font-family:var(--font-en);font-size:1.28em}
+tr:hover .r-fyc{color:var(--text-gold);text-shadow:var(--gold-glow);transition:color .2s}
+.prod-chip{display:inline-block;background:rgba(0,180,216,.1);border:1px solid rgba(0,180,216,.28);color:var(--fubon-blue);font-size:.92em;padding:.16em .58em;border-radius:5px;margin:0 .22em .18em 0;max-width:13em;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-weight:900;line-height:1.05}
+.co-mark{color:#ff758c;font-weight:900}
+.report-table th:nth-child(1),.report-table td:nth-child(1){width:6.6em}
+.report-table th:nth-child(2),.report-table td:nth-child(2){width:20em}
+.report-table th:nth-child(3),.report-table td:nth-child(3){width:7.2em;text-align:center}
+.report-table th:nth-child(4),.report-table td:nth-child(4){width:7.5em;text-align:center}
+.report-table th:nth-child(5),.report-table td:nth-child(5){width:11em;text-align:right}
+.report-table th:nth-child(6),.report-table td:nth-child(6){width:auto;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.08}
+
+/* monthly rank columns - projection size */
+.rank3{display:flex;gap:1.45em;margin-top:1.15em;flex:1;min-height:0}
+.rank3-col{flex:1;background:var(--surface-card);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:1.65em 1.65em 1.35em;display:flex;flex-direction:column;backdrop-filter:blur(20px);box-shadow:0 18px 42px rgba(0,0,0,.18)}
+.rank3-head{font-size:1.58em;font-weight:900;color:var(--text-gold);margin-bottom:.8em;padding-bottom:.55em;border-bottom:1px solid rgba(255,255,255,.12);text-shadow:var(--gold-glow);font-family:var(--font-zh);letter-spacing:.02em}
+.rank3-row{display:flex;align-items:center;gap:1em;padding:.78em 0;border-bottom:1px solid rgba(255,255,255,.04);min-height:4.8em}
+.rank3-row:last-child{border-bottom:0}
+.rank3-row .nm{font-weight:900;font-size:1.58em;line-height:1.05;flex:1;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank3-row .vl{font-family:var(--font-en);font-weight:900;color:var(--fubon-blue);font-size:1.58em;white-space:nowrap}
+.rank3-row .r-rank{font-size:1.18em;flex:none}
+.rank3-row .r-office{font-size:.55em;vertical-align:middle}
+
+/* unit progress chart - projection size */
+.progress-chart{display:flex;flex-direction:column;gap:1.45em;margin-top:1.45em;flex:1;justify-content:center}
+.progress-row{display:flex;align-items:center;gap:1.45em}
+.progress-label{min-width:7.2em;font-weight:900;font-size:1.78em;color:#fff;letter-spacing:.02em}
+.progress-bar-container{flex:1;height:3.05em;background:rgba(255,255,255,.035);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.progress-bar{height:100%;background:linear-gradient(90deg,#0077b6,var(--fubon-blue));border-radius:999px;display:flex;align-items:center;justify-content:flex-end;padding-right:1em;color:#fff;font-family:var(--font-en);font-weight:900;font-size:1.35em;transition:width 1s ease-in-out;min-width:4.2em}
+.progress-bar.top{background:var(--gold-gradient);color:#000;box-shadow:var(--gold-glow)}
+.progress-value{min-width:14.8em;text-align:right;font-family:var(--font-en);color:var(--text-primary);font-size:1.45em;font-weight:900;white-space:nowrap}
+.progress-value .quota{font-size:.78em;color:var(--text-muted);font-weight:700;margin-left:.3em}
+
+/* signature & page */
+.slide-sig{position:absolute;left:5rem;bottom:2rem;display:flex;align-items:center;gap:.5em;font-size:.9em;color:var(--text-muted);font-weight:700;font-family:var(--font-display);letter-spacing:2px}
+.slide-sig .dot{width:6px;height:6px;border-radius:50%;background:var(--gold-primary);box-shadow:var(--gold-glow)}
+.slide-pg{position:absolute;right:5rem;bottom:2rem;font-size:.9em;color:var(--text-muted);font-family:var(--font-en);font-weight:600}
+
+/* ctrl-bar */
+.ctrl-bar{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(7,9,14,.85);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(20px);border-radius:40px;padding:8px 20px;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .4s ease}
+.ctrl-bar.hidden{opacity:0;pointer-events:none}
+.ctrl-bar button{background:none;border:none;cursor:pointer;color:var(--text-muted);padding:8px;border-radius:50%;transition:all .2s;display:flex;align-items:center}
+.ctrl-bar button:hover{background:rgba(255,255,255,.08);color:#fff;transform:scale(1.05)}
+.ctrl-bar button svg{width:20px;height:20px}
+.ctrl-bar .counter{font-size:13px;font-weight:700;color:var(--text-gold);min-width:65px;text-align:center;font-family:var(--font-en)}
+.ctrl-bar .sep{width:1px;height:20px;background:rgba(255,255,255,.15)}
+
+/* lookup modal */
+.lookup-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+.lookup-modal.active{display:flex}
+.lm-content{position:relative;background:#0f1419;border:1px solid rgba(241,196,15,.3);border-radius:16px;padding:1.5em 1.5em 1.2em;width:min(680px,92vw);max-height:84vh;display:flex;flex-direction:column;color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.lm-close{position:absolute;top:.8em;right:1em;background:none;border:0;color:#8a99ad;font-size:1.6em;cursor:pointer;line-height:1;padding:0;width:1.5em;height:1.5em}
+.lm-close:hover{color:#fff}
+.lm-title{font-family:var(--font-display);font-size:1.2em;letter-spacing:.2em;color:var(--gold-primary);margin-bottom:.8em;text-shadow:var(--gold-glow)}
+.lm-tab{display:flex;gap:.5em;margin-bottom:1em;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:.6em}
+.lm-tab-btn{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--text-muted);padding:.5em 1em;font-size:.95em;cursor:pointer;font-family:var(--font-zh);border-radius:6px;font-weight:700}
+.lm-tab-btn.active{background:var(--gold-gradient);color:#000;border-color:transparent;box-shadow:var(--gold-glow)}
+.lm-pane{display:none;overflow-y:auto;flex:1}
+.lm-pane.active{display:block}
+#lookupSearch{width:100%;background:#161c2d;color:#fff;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:.7em 1em;font-size:1em;margin-bottom:.8em;font-family:var(--font-zh)}
+#lookupSearch:focus{outline:none;border-color:var(--gold-primary);box-shadow:0 0 0 3px rgba(241,196,15,.15)}
+.lm-item{display:flex;align-items:center;gap:.8em;padding:.7em 1em;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:8px;margin-bottom:.45em;cursor:pointer;transition:all .15s}
+.lm-item:hover{background:rgba(241,196,15,.08);border-color:var(--gold-primary);transform:translateX(2px)}
+.lm-item .nm{font-weight:700;font-size:1.05em}
+.lm-item .nm small{font-size:.75em;color:var(--text-muted);margin-left:.5em;font-weight:600;background:rgba(255,255,255,.05);padding:.15em .5em;border-radius:4px}
+.lm-item .meta{font-size:.85em;color:var(--text-muted);margin-left:auto;text-align:right;line-height:1.4}
+.lm-item .meta b{color:var(--fubon-blue);font-family:var(--font-en);font-weight:800}
+.lm-item .go{color:var(--gold-primary);font-weight:800;font-size:1.1em;margin-left:.4em}
+.lm-empty{padding:1.5em;text-align:center;color:var(--text-muted)}
+
+@media print{
+  html,body{background:#fff;color:#000;overflow:visible}
+  .ctrl-bar{display:none!important}
+  .deck{height:auto;display:block}
+  .slide{position:relative!important;inset:auto!important;display:flex!important;page-break-after:always;break-after:page;width:100vw;height:56.25vw;background:#fff!important;color:#000!important}
+  .slide h2,.slide.cover h1{background:none;-webkit-text-fill-color:initial;color:#000}
+}
+@media(max-width:768px){
+  .rank3{flex-direction:column}
+  .slide{padding:2.5em 2em 4.5em}
+  .cover-bigstat{flex-direction:column;align-items:stretch}
+}
+</style>
+</head>
+<body>
+<input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
+<div class="deck" id="deck"></div>
+
+<!-- 查詢面板 -->
+<div class="lookup-modal" id="lookupModal" onclick="if(event.target===this)closeLookup()">
+  <div class="lm-content">
+    <button class="lm-close" onclick="closeLookup()" aria-label="關閉">×</button>
+    <div class="lm-title">LOOKUP 查詢</div>
+    <div class="lm-tab">
+      <button class="lm-tab-btn active" data-tab="date" onclick="switchLookup('date')">📅 日期清單</button>
+      <button class="lm-tab-btn" data-tab="person" onclick="switchLookup('person')">🔍 人員搜尋</button>
+    </div>
+    <div id="lm-date" class="lm-pane active"></div>
+    <div id="lm-person" class="lm-pane">
+      <input id="lookupSearch" placeholder="輸入姓名（部分即可）..." oninput="updateLookupSearch()" autocomplete="off">
+      <div id="lm-person-results"></div>
+    </div>
+  </div>
+</div>
+
+<div class="ctrl-bar">
+  <button onclick="pickFile()" title="選擇 Excel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+  </button>
+  <span class="sep"></span>
+  <button onclick="prev()" title="上一張 ←">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <span class="counter" id="counter">1 / 1</span>
+  <button onclick="next()" title="下一張 →">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+  </button>
+  <span class="sep"></span>
+  <button onclick="toggleMode()" title="投影片 ↔ 捲動">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+  </button>
+  <button onclick="openLookup()" title="查詢日期 / 人員（/）">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+  </button>
+  <button onclick="toggleGrid()" title="光桌一覽 G">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+  </button>
+  <button onclick="window.print()" title="列印 / 匯出 PDF">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+  </button>
+  <button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()" title="全螢幕 F">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+  </button>
+</div>
+
+<script>
+/* ===================== 共用 ===================== */
+const fmt=n=>Math.round(n||0).toLocaleString('en-US');
+const fmtCount=n=>{const r=Math.round((n||0)*10)/10;return r%1===0?String(r):r.toFixed(1)};
+const WEEK=['日','一','二','三','四','五','六'];
+function toNumber(v){if(v==null||v==='')return 0;const n=parseFloat(String(v).replace(/[,，$\s]/g,''));return isFinite(n)?n:0}
+function rocYear(y){return y-1911}
+function guessYear(mmdd){const today=new Date();const ty=today.getFullYear();const m=parseInt(mmdd.slice(0,2),10),d=parseInt(mmdd.slice(2,4),10);const cand=new Date(ty,m-1,d);return cand>today?ty-1:ty}
+
+let xlsxData=null,parsed=null,SORT='fyc';
+let RANGE_FROM=null,RANGE_TO=null;
+const PER_PAGE=8; // 投影固定頁：每頁固定最多 8 人，最後頁保留前三名同頁
+
+/* ===================== 解析 ===================== */
+function parseRoster(rows){
+  const map={};if(!rows||!rows.length)return map;
+  const start=(rows[0]&&String(rows[0][1]).trim()==='姓名')?1:0;
+  for(let i=start;i<rows.length;i++){
+    const r=rows[i];const office=String(r[0]||'').trim(),name=String(r[1]||'').trim(),title=String(r[2]||'').trim();
+    if(!name)continue;map[name]={office,title};
+  }
+  return map;
+}
+function parseDay(tab,rows,yearHint){
+  if(!rows||!rows.length)return null;
+  const headers=rows[0].map(h=>String(h||'').trim());
+  const cIns=headers.indexOf('被保人姓名'),cProd=headers.indexOf('險種'),cTwd=headers.indexOf('台幣金額'),
+        cFyc=headers.indexOf('FYC'),cN1=headers.indexOf('業務員姓名1'),cN2=headers.indexOf('業務員姓名2'),cNote=headers.indexOf('備註');
+  if(cIns<0||cN1<0)return null;
+  const cases=[];
+  for(let i=1;i<rows.length;i++){
+    const r=rows[i];const ins=String(r[cIns]||'').trim();
+    if(!ins||ins==='小計'||ins==='總計')continue;
+    const n1=String(r[cN1]||'').trim();const n2=cN2>=0?String(r[cN2]||'').trim():'';
+    if(!n1)continue;
+    cases.push({insured:ins,product:cProd>=0?String(r[cProd]||'').trim():'',twd:cTwd>=0?toNumber(r[cTwd]):0,
+      fyc:cFyc>=0?toNumber(r[cFyc]):0,n1,n2,note:cNote>=0?String(r[cNote]||'').trim():''});
+  }
+  if(!cases.length)return null;
+  const peopleMap={};
+  function ensure(name){peopleMap[name]??={name,cases:[],fyc:0,twd:0,caseCount:0};return peopleMap[name]}
+  for(const c of cases){
+    if(c.n2){
+      const w=0.5;
+      const p1=ensure(c.n1);p1.cases.push({...c,role:'half',partner:c.n2,weight:w});p1.fyc+=c.fyc*w;p1.twd+=c.twd*w;p1.caseCount+=w;
+      const p2=ensure(c.n2);p2.cases.push({...c,role:'half',partner:c.n1,weight:w});p2.fyc+=c.fyc*w;p2.twd+=c.twd*w;p2.caseCount+=w;
+    }else{
+      const p1=ensure(c.n1);p1.cases.push({...c,role:'main',partner:'',weight:1});p1.fyc+=c.fyc;p1.twd+=c.twd;p1.caseCount+=1;
+    }
+  }
+  const people=Object.values(peopleMap);
+  const summary={people:people.length,cases:cases.length,fyc:cases.reduce((a,c)=>a+c.fyc,0),twd:cases.reduce((a,c)=>a+c.twd,0)};
+  const yr=yearHint||guessYear(tab);const dateObj=new Date(yr,parseInt(tab.slice(0,2),10)-1,parseInt(tab.slice(2,4),10));
+  return {tab,dateStr:`${tab.slice(0,2)}/${tab.slice(2,4)}`,year:yr,week:WEEK[dateObj.getDay()],sortKey:`${yr}${tab}`,people,summary,rawCases:cases};
+}
+function normalizeUnit(s){return String(s||'').trim().replace(/通訊處$/,'').replace(/分處$/,'').replace(/處$/,'')}
+function parseQuota(rows){
+  const m={};if(!rows)return m;
+  for(const r of rows){const name=normalizeUnit(r&&r[0]);const q=toNumber(r&&r[1]);if(name&&q)m[name]=q}
+  return m;
+}
+// 將各種可能的日期分頁名稱統一成 MMDD（4 碼數字字串）
+function normalizeDateTab(name){
+  if(name==null)return null;
+  let s=String(name).trim();
+  if(!s)return null;
+  // 去掉前後常見的修飾字
+  s=s.replace(/\s+/g,'').replace(/[（(][^）)]*[）)]$/,'').replace(/[一二三四五六日週]$/,'');
+  // 0428 / 0504 — 4 碼
+  if(/^\d{4}$/.test(s))return s;
+  // 6 碼或 8 碼帶年：20260428 / 260428 / 1140428 / 11404 28...
+  let m=s.match(/^\d{2,4}(\d{2})(\d{2})$/);
+  if(m){const mm=m[1],dd=m[2];if(+mm>=1&&+mm<=12&&+dd>=1&&+dd<=31)return mm+dd;}
+  // M/D 或 MM/DD（允許 / . - 三種分隔）
+  m=s.match(/^(\d{1,2})[\/\.\-月](\d{1,2})日?$/);
+  if(m){const mm=String(m[1]).padStart(2,'0'),dd=String(m[2]).padStart(2,'0');if(+mm>=1&&+mm<=12&&+dd>=1&&+dd<=31)return mm+dd;}
+  // 年.月.日 / 年-月-日（民國 3 碼或西元 4 碼）
+  m=s.match(/^\d{2,4}[\/\.\-](\d{1,2})[\/\.\-](\d{1,2})$/);
+  if(m){const mm=String(m[1]).padStart(2,'0'),dd=String(m[2]).padStart(2,'0');if(+mm>=1&&+mm<=12&&+dd>=1&&+dd<=31)return mm+dd;}
+  // 4月28日
+  m=s.match(/^(\d{1,2})月(\d{1,2})日?$/);
+  if(m){const mm=String(m[1]).padStart(2,'0'),dd=String(m[2]).padStart(2,'0');if(+mm>=1&&+mm<=12&&+dd>=1&&+dd<=31)return mm+dd;}
+  return null;
+}
+// 嘗試從表頭找出日期欄位
+function findDateColumn(headers){
+  const cands=['日期','申請日','報件日','出單日','受理日','投保日','契約日','送件日','建檔日','申請日期','報件日期'];
+  for(let i=0;i<headers.length;i++){
+    const h=String(headers[i]||'').trim();
+    if(!h)continue;
+    if(cands.includes(h))return i;
+    if(h.includes('日期'))return i;
+  }
+  return -1;
+}
+// 任意 cell 值 → MMDD（4 碼字串）或 null
+function cellToDateTab(v){
+  if(v==null||v==='')return null;
+  if(v instanceof Date){
+    const mm=String(v.getMonth()+1).padStart(2,'0');
+    const dd=String(v.getDate()).padStart(2,'0');
+    return mm+dd;
+  }
+  if(typeof v==='number'){
+    if(v>10000&&v<70000){
+      const d=new Date((v-25569)*86400000);
+      if(!isNaN(d)){
+        const mm=String(d.getMonth()+1).padStart(2,'0');
+        const dd=String(d.getDate()).padStart(2,'0');
+        return mm+dd;
+      }
+    }
+  }
+  const s=String(v).trim();
+  // Excel 日期序號若以文字型態進來（例如 46198 = 2026/05/30），也要能辨識。
+  if(/^\d+(?:\.0+)?$/.test(s)){
+    const n=Number(s);
+    if(n>10000&&n<70000){
+      const d=new Date((n-25569)*86400000);
+      if(!isNaN(d)){
+        const mm=String(d.getMonth()+1).padStart(2,'0');
+        const dd=String(d.getDate()).padStart(2,'0');
+        return mm+dd;
+      }
+    }
+  }
+  const direct=normalizeDateTab(s);
+  if(direct)return direct;
+  // 寬鬆擷取：字串裡夾帶日期，例如「日期：4/28」「── 4/28 ──」「4/28 報榜」
+  const m=s.match(/(\d{1,2})[\/\.\-月](\d{1,2})/);
+  if(m){
+    const mm=String(m[1]).padStart(2,'0'),dd=String(m[2]).padStart(2,'0');
+    if(+mm>=1&&+mm<=12&&+dd>=1&&+dd<=31)return mm+dd;
+  }
+  return null;
+}
+
+// 任意 cell 值 → {tab, year}，能保留 Excel 日期序號裡的年份
+function cellToDateInfo(v){
+  if(v==null||v==='')return null;
+  if(v instanceof Date&&!isNaN(v)){
+    return {tab:String(v.getMonth()+1).padStart(2,'0')+String(v.getDate()).padStart(2,'0'),year:v.getFullYear()};
+  }
+  const serialToInfo=n=>{
+    if(n>10000&&n<70000){
+      const d=new Date((n-25569)*86400000);
+      if(!isNaN(d))return {tab:String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0'),year:d.getUTCFullYear()};
+    }
+    return null;
+  };
+  if(typeof v==='number'){
+    const info=serialToInfo(v);
+    if(info)return info;
+  }
+  const s=String(v).trim();
+  if(/^\d+(?:\.0+)?$/.test(s)){
+    const info=serialToInfo(Number(s));
+    if(info)return info;
+  }
+  let m=s.match(/^(\d{4})[\/\.\-年](\d{1,2})[\/\.\-月](\d{1,2})/);
+  if(m)return {tab:String(m[2]).padStart(2,'0')+String(m[3]).padStart(2,'0'),year:Number(m[1])};
+  m=s.match(/^(\d{2,3})[\/\.\-年](\d{1,2})[\/\.\-月](\d{1,2})/);
+  if(m)return {tab:String(m[2]).padStart(2,'0')+String(m[3]).padStart(2,'0'),year:Number(m[1])+1911};
+  const tab=cellToDateTab(v);
+  return tab?{tab,year:guessYear(tab)}:null;
+}
+// 把一張「合併版」工作表（單頁多日期）依日期拆分；舊版單日分頁也能用同一支吃下
+function parseConsolidated(name,rows){
+  if(!rows||!rows.length)return null;
+  const byDate={};
+  Object.defineProperty(byDate,'_years',{value:{},enumerable:false});
+  const fallback=normalizeDateTab(name); // 工作表名為日期時當預設
+
+  // 新規則：允許表頭不在第一列。若表頭前連續列出多個日期（像 05/26～05/30），
+  // 那是工作月日期標示，不代表逐日分段；本批資料歸到「最後一個日期」。
+  let headerRow=-1;
+  for(let i=0;i<rows.length;i++){
+    const h=rows[i].map(x=>String(x||'').trim());
+    if(h.includes('被保人姓名')&&h.includes('業務員姓名1')){headerRow=i;break;}
+  }
+  if(headerRow<0)return null; // 不像日報結構
+
+  const preHeaderDates=[];
+  for(let i=0;i<headerRow;i++){
+    const r=rows[i]||[];
+    for(const cell of r){
+      const info=cellToDateInfo(cell);
+      if(info)preHeaderDates.push(info);
+    }
+  }
+
+  const headers=rows[headerRow].map(h=>String(h||'').trim());
+  const cIns=headers.indexOf('被保人姓名');
+  const cN1=headers.indexOf('業務員姓名1');
+  if(cIns<0||cN1<0)return null;
+  const dateColIdx=findDateColumn(headers);
+  let currentInfo=preHeaderDates.length?preHeaderDates[preHeaderDates.length-1]:(fallback?{tab:fallback,year:guessYear(fallback)}:null);
+  let currentDate=currentInfo&&currentInfo.tab;
+  let currentYear=currentInfo&&currentInfo.year;
+
+  for(let i=headerRow+1;i<rows.length;i++){
+    const r=rows[i];
+    // 模式 A：表頭有日期欄，逐列取日期
+    if(dateColIdx>=0){
+      const info=cellToDateInfo(r[dateColIdx]);
+      if(info){currentDate=info.tab;currentYear=info.year;}
+    }
+    const ins=String(r[cIns]||'').trim();
+    const n1=String(r[cN1]||'').trim();
+
+    // 模式 B：表頭後才出現的稀疏日期列，才視為下一段資料日期。
+    // 表頭前的一串日期已在上方處理為「取最後一天」，不在這裡切段。
+    const filled=r.filter(c=>c!=null&&c!=='').length;
+    if(filled<=2){
+      let found=null;
+      for(const cell of r){
+        const info=cellToDateInfo(cell);
+        if(info){found=info;break;}
+      }
+      if(found){currentDate=found.tab;currentYear=found.year;}
+      continue;
+    }
+    if(!currentDate)continue;
+    byDate[currentDate]??=[headers];
+    byDate._years[currentDate]=currentYear||guessYear(currentDate);
+    byDate[currentDate].push(r);
+  }
+  return byDate;
+}
+async function loadXLSXFile(file){
+  const buf=await file.arrayBuffer();const wb=XLSX.read(new Uint8Array(buf),{type:'array',cellDates:true});
+  const data={rosterRows:null,quotaRows:null,days:{},dayYears:{},_fname:file.name,_allSheets:wb.SheetNames.slice(),_skippedSheets:[]};
+  const reserved=new Set(['職級']);
+  for(const name of wb.SheetNames){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:''});
+    if(name==='名單'){data.rosterRows=rows;continue;}
+    if(name==='責任額'){data.quotaRows=rows;continue;}
+    if(reserved.has(name))continue;
+    // 嘗試以日報結構解析（會自動分日期，舊版單日分頁也能吃）
+    const byDate=parseConsolidated(name,rows);
+    if(byDate&&Object.keys(byDate).length){
+      for(const tab in byDate){
+        if(data.days[tab]){
+          // 已有此日期 → 接續（去掉重複表頭）
+          data.days[tab]=data.days[tab].concat(byDate[tab].slice(1));
+        }else{
+          data.days[tab]=byDate[tab];
+        }
+        if(byDate._years&&byDate._years[tab])data.dayYears[tab]=byDate._years[tab];
+      }
+      continue;
+    }
+    data._skippedSheets.push(name);
+  }
+  return data;
+}
+function buildUnits(quota,unitAgg){
+  const names=new Set([...Object.keys(quota),...Object.keys(unitAgg)]);
+  return [...names].map(name=>{
+    const q=quota[name]||0;const agg=unitAgg[name]||{fyc:0,cases:0};
+    return {name,quota:q,fyc:agg.fyc,cases:agg.cases,rate:q?agg.fyc/q*100:0};
+  }).sort((a,b)=>b.rate-a.rate||b.fyc-a.fyc);
+}
+function dateOption(d){return `${rocYear(d.year)}.${d.dateStr.replace('/','.')}（${d.week}）`}
+function buildParsed(){
+  const roster=parseRoster(xlsxData.rosterRows);
+  const allDays=[];
+  for(const tab of Object.keys(xlsxData.days).sort()){
+    const d=parseDay(tab,xlsxData.days[tab],xlsxData.dayYears&&xlsxData.dayYears[tab]);if(!d)continue;
+    for(const p of d.people){const info=roster[p.name];p.office=info?info.office:'';p.title=info?info.title:'';}
+    allDays.push(d);
+  }
+  allDays.sort((a,b)=>a.sortKey.localeCompare(b.sortKey));
+
+  if(!RANGE_FROM||!allDays.some(d=>d.tab===RANGE_FROM))RANGE_FROM=allDays[0]&&allDays[0].tab;
+  if(!RANGE_TO||!allDays.some(d=>d.tab===RANGE_TO))RANGE_TO=allDays[allDays.length-1]&&allDays[allDays.length-1].tab;
+
+  const idx=Object.fromEntries(allDays.map((d,i)=>[d.tab,i]));
+  const days=allDays.filter((d,i)=>i>=idx[RANGE_FROM]&&i<=idx[RANGE_TO]);
+  const quota=parseQuota(xlsxData.quotaRows);
+  const unitCum={},personCum={},unknown=new Set();
+
+  for(const d of days){
+    for(const p of d.people){if(!p.office)unknown.add(p.name);}
+    for(const c of d.rawCases){
+      if(c.n2){
+        const o1=(roster[c.n1]||{}).office||'未分配',o2=(roster[c.n2]||{}).office||'未分配';
+        unitCum[o1]??={fyc:0,cases:0};unitCum[o1].fyc+=c.fyc*0.5;unitCum[o1].cases+=0.5;
+        unitCum[o2]??={fyc:0,cases:0};unitCum[o2].fyc+=c.fyc*0.5;unitCum[o2].cases+=0.5;
+      }else{
+        const o=(roster[c.n1]||{}).office||'未分配';
+        unitCum[o]??={fyc:0,cases:0};unitCum[o].fyc+=c.fyc;unitCum[o].cases+=1;
+      }
+    }
+    d.unitsCum=buildUnits(quota,unitCum);
+    for(const p of d.people){
+      const pc=personCum[p.name]??={name:p.name,office:p.office,title:p.title,fyc:0,twd:0,cases:0};
+      pc.fyc+=p.fyc;pc.twd+=p.twd;pc.cases+=p.caseCount;
+    }
+  }
+
+  const lastDay=days[days.length-1];
+  const units=lastDay?lastDay.unitsCum:buildUnits(quota,{});
+  const allP=Object.values(personCum);
+  const rankFyc=[...allP].sort((a,b)=>b.fyc-a.fyc).slice(0,5);
+  const rankTwd=[...allP].sort((a,b)=>b.twd-a.twd).slice(0,5);
+  const rankCases=[...allP].sort((a,b)=>b.cases-a.cases||b.fyc-a.fyc).slice(0,5);
+
+  days.sort((a,b)=>b.sortKey.localeCompare(a.sortKey));
+  const allDaysDesc=[...allDays].sort((a,b)=>b.sortKey.localeCompare(a.sortKey));
+  const rangeLabel=days.length?`${rocYear(days[days.length-1].year)}.${days[days.length-1].dateStr.replace('/','.')} – ${rocYear(days[0].year)}.${days[0].dateStr.replace('/','.')}`:'尚無日期';
+
+  parsed={days,allDays:allDaysDesc,unknown:[...unknown],units,rankFyc,rankTwd,rankCases,rangeLabel,personCum};
+}
+
+/* ===================== 投影片產生 ===================== */
+const SIG='<div class="slide-sig"><span class="dot"></span>TP JOINT PERFORMANCE COMMAND</div><div class="slide-pg"></div>';
+
+function coverSlide(){
+  let body;
+  if(parsed&&parsed.days.length){
+    const days=parsed.days;
+    const totCases=days.reduce((a,d)=>a+d.summary.cases,0);
+    const totFyc=days.reduce((a,d)=>a+d.summary.fyc,0);
+    const totTwd=days.reduce((a,d)=>a+d.summary.twd,0);
+    const daysAsc=[...parsed.allDays].sort((a,b)=>a.sortKey.localeCompare(b.sortKey));
+    const opts=daysAsc.map(d=>`<option value="${d.tab}">${dateOption(d)}</option>`).join('');
+    const warn=parsed.unknown.length?`<div class="cover-warn animate-item" style="animation-delay:.5s">⚠️ 下列報件人員未列入名單：${parsed.unknown.join('、')}</div>`:'';
+    const fnameHTML=xlsxData&&xlsxData._fname?`<div class="cover-hint animate-item" style="animation-delay:.55s">📄 ${xlsxData._fname}</div>`:'';
+    body=`
+      <div class="cover-unitline animate-item" style="animation-delay:.1s"><span>TP767</span><span>TP567</span><span>TP512</span><span>TP591</span></div>
+      <p class="section-note animate-item" style="animation-delay:.2s">榮譽戰報區間：${parsed.rangeLabel} ｜ 共 ${days.length} 天</p>
+      <div class="cover-bigstat animate-item" style="animation-delay:.3s">
+        <div class="stat"><div class="v">${totCases}</div><div class="l">累積件數</div></div>
+        <div class="stat"><div class="v gold">${fmt(totFyc)}</div><div class="l">累積 FYC</div></div>
+        <div class="stat"><div class="v">${fmt(totTwd)}</div><div class="l">總保費</div></div>
+      </div>
+      <div class="cover-panel animate-item" style="animation-delay:.4s">
+        <button class="cover-btn" onclick="pickFile()">更換 Excel 戰報</button>
+        <label class="cover-status labelbox">設定區間
+          <select class="cover-select" id="selFrom" onchange="setRangeBound('from',this.value)">${opts}</select>
+          <select class="cover-select" id="selTo" onchange="setRangeBound('to',this.value)">${opts}</select>
+        </label>
+        <label class="cover-status labelbox">排序機制
+          <select class="cover-select" id="selSort" onchange="changeSort(this.value)">
+            <option value="fyc"${SORT==='fyc'?' selected':''}>依 FYC 壓軸</option>
+            <option value="cases"${SORT==='cases'?' selected':''}>依件數壓軸</option>
+            <option value="name"${SORT==='name'?' selected':''}>依姓名排列</option>
+          </select>
+        </label>
+      </div>
+      <div class="cover-hint animate-item" style="animation-delay:.45s">← → 翻頁 ｜ / 查詢日期·人員 ｜ G 光桌一覽 ｜ F 全螢幕 ｜ 下方控制列可切換捲動 / 列印</div>
+      ${fnameHTML}${warn}`;
+  }else{
+    body=`
+      <div class="cover-unitline animate-item" style="animation-delay:.1s"><span>TP767</span><span>TP567</span><span>TP512</span><span>TP591</span></div>
+      <div class="cover-panel animate-item" style="animation-delay:.2s">
+        <button class="cover-btn" onclick="pickFile()">載入今日聯合業績檔案（5工作月.xlsx）</button>
+      </div>
+      <div class="cover-hint animate-item" style="animation-delay:.3s">載入後自動產生封面、每日賀報、月累積英雄榜與單位達成率投影片</div>`;
+  }
+  return `<section class="slide cover">
+    <div class="cover-eyebrow animate-item">COMMAND CENTER</div>
+    <h1 class="animate-item"><span class="cover-title-main">TP767 x TP567 x TP512 x TP591</span><span class="cover-title-sub">業績報榜</span></h1>
+    ${body}${SIG}
+  </section>`;
+}
+
+function paginateBalanced(items,maxPerPage){
+  const chunks=[];
+  for(let i=0;i<items.length;i+=maxPerPage){
+    chunks.push(items.slice(i,i+maxPerPage));
+  }
+  // 固定每頁最多 8 筆；但若最後一頁少於 3 筆，從前一頁借到 3 筆，確保前三名同頁。
+  if(chunks.length>1&&chunks[chunks.length-1].length<3){
+    const last=chunks[chunks.length-1];
+    const prev=chunks[chunks.length-2];
+    while(last.length<3&&prev.length>3){
+      last.unshift(prev.pop());
+    }
+  }
+  return chunks;
+}
+
+function daySlides(d){
+  // 高→低真實名次
+  let sortedDesc;
+  if(SORT==='cases')sortedDesc=[...d.people].sort((a,b)=>b.caseCount-a.caseCount||b.fyc-a.fyc);
+  else if(SORT==='name')sortedDesc=[...d.people].sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant'));
+  else sortedDesc=[...d.people].sort((a,b)=>b.fyc-a.fyc||b.caseCount-a.caseCount);
+  const rankByName={};
+  sortedDesc.forEach((p,i)=>{rankByName[p.name]=i+1});
+
+  // 壓軸式：FYC / 件數模式下反轉（最強者出現在最後一頁的最底）
+  const people=(SORT==='name')?sortedDesc:[...sortedDesc].reverse();
+
+  const pageChunks=paginateBalanced(people,PER_PAGE);
+  const pages=pageChunks.length;
+  const s=d.summary;
+  const summaryHTML=`
+    <div class="day-summary animate-item">
+      <div class="ds-item"><div class="ds-v">${s.people}</div><div class="ds-l">今日上榜精英</div></div>
+      <div class="ds-item"><div class="ds-v">${s.cases}</div><div class="ds-l">今日報件數</div></div>
+      <div class="ds-item gold-branch"><div class="ds-v">${fmt(s.fyc)}</div><div class="ds-l">今日總 FYC</div></div>
+      <div class="ds-item"><div class="ds-v">${fmt(s.twd)}</div><div class="ds-l">今日總保費</div></div>
+    </div>`;
+  const utHTML=(d.unitsCum||[]).length?`<div class="day-unitstrip animate-item">
+    <span class="label">截至當日 · 單位責任額累計達成率：</span>${
+      d.unitsCum.map(u=>`<span><span class="ut-tag">${u.name}</span><b${u.rate>=100?' class="good"':''}>${u.quota?u.rate.toFixed(1)+'%':'—'}</b></span>`).join('')
+    }</div>`:'';
+
+  const out=[];
+  for(let pg=0;pg<pages;pg++){
+    const chunk=pageChunks[pg];
+    const rows=chunk.map((p,i)=>{
+      const realRank=rankByName[p.name];
+      const rc=realRank===1?'r1':realRank===2?'r2':realRank===3?'r3':'';
+      const chips=p.cases.map(c=>{
+        const co=c.role==='half'?`<span class="co-mark"> ½${c.partner}</span>`:'';
+        return `<span class="prod-chip">${c.product||'—'}${co}</span>`;
+      }).join('');
+      return `<tr class="animate-item" style="animation-delay:${(i+1)*0.05}s">
+        <td><span class="r-rank ${rc}">${realRank}</span></td>
+        <td><span class="r-name">${p.name}</span><span class="r-office">${p.office||'未列名單'}</span></td>
+        <td style="color:var(--text-muted);font-weight:700">${p.title||'—'}</td>
+        <td style="color:var(--text-gold);font-weight:800;font-family:var(--font-en),var(--font-zh)">${fmtCount(p.caseCount)} 件</td>
+        <td><span class="r-fyc">${fmt(p.fyc)}</span></td>
+        <td>${chips}</td>
+      </tr>`;
+    }).join('');
+    const pgLabel=pages>1?` <span class="h2-page">（${pg+1} / ${pages}）</span>`:'';
+    const noteText=SORT==='name'?'▲ 依姓名筆畫排列':'▲ 依業績階梯式高潮揭曉 ｜ 壓軸大單留至最後';
+    out.push({
+      html:`<section class="slide content day-slide">
+      <div class="day-top">
+        <div class="day-title">
+          <h2>今日賀報 · ${d.dateStr}（${d.week}）${pgLabel}</h2>
+          <p class="section-note">${noteText}</p>
+        </div>
+        ${summaryHTML}
+      </div>
+      ${utHTML}
+      <div class="report-table-wrap">
+        <table class="report-table">
+          <thead><tr><th>當日名次</th><th>精英同仁</th><th>職級</th><th>件數</th><th>當日 FYC</th><th>商品險種</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>${SIG}
+    </section>`,
+      peopleOnPage:chunk.map(p=>p.name)
+    });
+  }
+  return out;
+}
+function rankSlide(){
+  const col=(title,arr,type)=>{
+    const rows=arr.map((p,i)=>{
+      const rc=i===0?'r1':i===1?'r2':i===2?'r3':'';
+      const val=type==='cases'?fmtCount(p.cases)+' 件':fmt(type==='twd'?p.twd:p.fyc);
+      return `<div class="rank3-row"><span class="r-rank ${rc}">${i+1}</span><span class="nm">${p.name}<span class="r-office">${p.office||''}</span></span><span class="vl">${val}</span></div>`;
+    }).join('')||'<div class="rank3-row"><span class="nm" style="color:var(--text-muted)">尚無資料</span></div>';
+    return `<div class="rank3-col animate-item">
+      <div class="rank3-head">${title}</div>
+      <div style="display:flex;flex-direction:column;gap:.4em">${rows}</div>
+    </div>`;
+  };
+  return `<section class="slide content">
+    <h2>月累積核心英雄榜 · TOP 5</h2>
+    <p class="section-note">榮譽戰令累積指標分析 ｜ 區間 ${parsed.rangeLabel}</p>
+    <div class="rank3">
+      ${col('🏆 FYC 累積核心',parsed.rankFyc,'fyc')}
+      ${col('💰 保費王者規模',parsed.rankTwd,'twd')}
+      ${col('⚡ 件數開拓先鋒',parsed.rankCases,'cases')}
+    </div>${SIG}
+  </section>`;
+}
+function unitSlide(){
+  const rows=parsed.units.map((x,i)=>{
+    const w=Math.max(Math.min(x.rate,100),8);
+    return `<div class="progress-row animate-item" style="animation-delay:${i*0.1}s">
+      <div class="progress-label">${x.name}</div>
+      <div class="progress-bar-container">
+        <div class="progress-bar${i===0&&x.rate>0?' top':''}" style="width:${w}%">${x.quota?x.rate.toFixed(1)+'%':'—'}</div>
+      </div>
+      <div class="progress-value">${fmt(x.fyc)} <span class="quota">/ ${x.quota?fmt(x.quota):'未設'}</span></div>
+    </div>`;
+  }).join('');
+  return `<section class="slide content">
+    <h2>各通訊處責任額達成進度</h2>
+    <p class="section-note">聯合體系競賽看板 ｜ 依主報業務員通訊處歸戶，協同件 FYC 各計 0.5</p>
+    <div class="progress-chart">${rows}</div>${SIG}
+  </section>`;
+}
+
+function buildDeck(){
+  const deck=document.getElementById('deck');
+  let html=coverSlide();
+  let pageCount=1; // 0 = cover
+  const dateIndex={},personIndex={};
+  if(parsed&&parsed.days.length){
+    parsed.days.forEach(d=>{
+      const ds=daySlides(d);
+      dateIndex[d.tab]=pageCount;
+      ds.forEach(page=>{
+        html+=page.html;
+        page.peopleOnPage.forEach(nm=>{
+          personIndex[nm]??=[];
+          personIndex[nm].push({tab:d.tab,dateStr:d.dateStr,week:d.week,slideIdx:pageCount});
+        });
+        pageCount++;
+      });
+    });
+    if(parsed)parsed._rankSlideIdx=pageCount;
+    html+=rankSlide();pageCount++;
+    if(parsed)parsed._unitSlideIdx=pageCount;
+    html+=unitSlide();pageCount++;
+  }
+  if(parsed){parsed._dateIndex=dateIndex;parsed._personIndex=personIndex;}
+  deck.innerHTML=html;
+  const all=[...deck.querySelectorAll('.slide')];
+  all.forEach((sl,i)=>{
+    const pg=sl.querySelector('.slide-pg');
+    if(pg)pg.textContent=`${String(i+1).padStart(2,'0')} / ${String(all.length).padStart(2,'0')}`;
+    sl.setAttribute('data-slide-num',i+1);
+  });
+  initDeck();
+  if(parsed){
+    const sf=document.getElementById('selFrom'),st=document.getElementById('selTo');
+    if(sf&&RANGE_FROM)sf.value=RANGE_FROM;
+    if(st&&RANGE_TO)st.value=RANGE_TO;
+  }
+}
+
+/* ===================== 導覽 ===================== */
+let slides=[],current=0,mode='slide';
+function resetAnimations(slide){
+  slide.querySelectorAll('.animate-item').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation='';});
+}
+function initDeck(){
+  slides=[...document.querySelectorAll('.slide')];
+  slides.forEach(sl=>sl.setAttribute('data-orig-style',sl.getAttribute('style')||''));
+  if(current>=slides.length)current=slides.length-1;
+  if(current<0)current=0;
+  render();
+}
+function render(){
+  if(mode==='slide'){
+    slides.forEach((sl,i)=>{
+      sl.style.position='absolute';sl.style.inset='0';
+      sl.style.display=i===current?'flex':'none';
+      if(i===current)resetAnimations(sl);
+    });
+  }else{
+    slides.forEach(sl=>{sl.style.position='relative';sl.style.inset='auto';sl.style.display='flex';});
+  }
+  const c=document.getElementById('counter');
+  if(c)c.textContent=(current+1)+' / '+slides.length;
+}
+function next(){if(current<slides.length-1){current++;render();}}
+function prev(){if(current>0){current--;render();}}
+function toggleMode(){
+  mode=mode==='slide'?'scroll':'slide';
+  document.body.classList.toggle('scroll-mode');
+  document.documentElement.classList.toggle('scroll-mode');
+  render();
+}
+function toggleGrid(){
+  const isGrid=document.body.classList.toggle('grid-mode');
+  document.documentElement.classList.toggle('grid-mode');
+  if(isGrid){
+    requestAnimationFrame(()=>{
+      const natW=window.innerWidth,natH=window.innerHeight;
+      const thumbW=(slides[0]&&slides[0].getBoundingClientRect().width)||360;
+      const zoom=thumbW/natW;
+      slides.forEach((sl,i)=>{
+        const orig=sl.getAttribute('data-orig-style')||'';
+        sl.style.cssText=orig+`;width:${natW}px;height:${natH}px;zoom:${zoom};--grid-zoom:${zoom}`;
+        sl.classList.toggle('grid-current',i===current);
+        sl._gridClick=()=>{current=i;toggleGrid();render();};
+        sl.addEventListener('click',sl._gridClick);
+      });
+      requestAnimationFrame(()=>{
+        const cur=document.querySelector('.slide.grid-current');
+        if(cur)cur.scrollIntoView({block:'center',behavior:'instant'});
+      });
+    });
+  }else{
+    slides.forEach(sl=>{
+      sl.style.cssText=sl.getAttribute('data-orig-style')||'';
+      if(sl._gridClick){sl.removeEventListener('click',sl._gridClick);delete sl._gridClick;}
+      sl.classList.remove('grid-current');
+    });
+    render();
+  }
+}
+document.addEventListener('keydown',e=>{
+  // 若焦點在 input/select 內，先不攔截
+  const tag=(e.target&&e.target.tagName)||'';
+  const inField=tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA';
+  const lookupOpen=document.getElementById('lookupModal').classList.contains('active');
+  if(e.key==='Escape'){
+    if(lookupOpen){closeLookup();return;}
+    if(document.body.classList.contains('grid-mode')){toggleGrid();return;}
+    if(document.fullscreenElement){document.exitFullscreen();return;}
+  }
+  if(inField||lookupOpen)return;
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next();}
+  if(e.key==='ArrowLeft'){e.preventDefault();prev();}
+  if(e.key==='f'||e.key==='F'){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}
+  if(e.key==='g'||e.key==='G'){toggleGrid();}
+  if(e.key==='/'){e.preventDefault();openLookup();}
+});
+window.addEventListener('beforeprint',()=>slides.forEach(sl=>{sl.style.position='';sl.style.inset='';sl.style.display='';}));
+window.addEventListener('afterprint',()=>render());
+
+/* ctrl-bar 自動隱藏 */
+(function(){
+  const bar=document.querySelector('.ctrl-bar');let t;
+  function show(){bar.classList.remove('hidden');clearTimeout(t);t=setTimeout(()=>bar.classList.add('hidden'),5000);}
+  ['mousemove','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,show,{passive:true}));
+  bar.addEventListener('mouseenter',()=>{clearTimeout(t);bar.classList.remove('hidden');});
+  bar.addEventListener('mouseleave',show);show();
+})();
+/* 觸控滑動 */
+let tsX=0,tsY=0;
+document.addEventListener('touchstart',e=>{tsX=e.touches[0].clientX;tsY=e.touches[0].clientY;},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(mode!=='slide')return;
+  const dx=e.changedTouches[0].clientX-tsX,dy=e.changedTouches[0].clientY-tsY;
+  if(Math.abs(dx)<50||Math.abs(dy)>Math.abs(dx))return;
+  if(dx<0)next();else prev();
+});
+
+/* 載入 / 區間 / 排序 */
+function pickFile(){document.getElementById('fileInput').click();}
+function changeSort(v){SORT=v;buildDeck();}
+function setRangeBound(kind,val){
+  if(kind==='from')RANGE_FROM=val;else RANGE_TO=val;
+  // 自動修正：from > to 時對調
+  if(xlsxData&&parsed){
+    const tabs=parsed.allDays.map(d=>d.tab).reverse(); // ascending
+    const fi=tabs.indexOf(RANGE_FROM),ti=tabs.indexOf(RANGE_TO);
+    if(fi>=0&&ti>=0&&fi>ti){const t=RANGE_FROM;RANGE_FROM=RANGE_TO;RANGE_TO=t;}
+    buildParsed();current=0;buildDeck();
+  }
+}
+document.getElementById('fileInput').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    xlsxData=await loadXLSXFile(file);
+    if(!Object.keys(xlsxData.days).length){
+      const all=xlsxData._allSheets||[];
+      const skipped=xlsxData._skippedSheets||[];
+      alert('找不到任何日報資料。\n\n'+
+        '檔案內共 '+all.length+' 個分頁：'+all.join('、')+'\n\n'+
+        '支援的結構（任一即可）：\n'+
+        '  ① 舊式多分頁：每天一個分頁，分頁名為 0428、4/28、114.04.28...\n'+
+        '  ② 新式單頁＋日期欄：第一列表頭其中一欄叫「日期」或「申請日」等，每列一件\n'+
+        '  ③ 新式單頁＋日期分隔列：插入只寫日期的一列，下面接該日的件\n\n'+
+        '不管哪種，表頭都必須有「被保人姓名」「業務員姓名1」「FYC」「業務員姓名2」「險種」「台幣金額」「備註」等欄。\n\n'+
+        (skipped.length?'未被辨識的分頁：'+skipped.join('、'):''));
+      return;
+    }
+    RANGE_FROM=null;RANGE_TO=null;
+    buildParsed();current=1;buildDeck();
+  }catch(err){alert('檔案解析錯誤：'+err.message);}
+});
+
+/* ===================== 查詢面板 ===================== */
+function openLookup(){
+  if(!parsed||!parsed.days.length){alert('請先載入 Excel');return;}
+  document.getElementById('lookupModal').classList.add('active');
+  populateLookup();
+}
+function closeLookup(){document.getElementById('lookupModal').classList.remove('active');}
+function switchLookup(tab){
+  document.querySelectorAll('.lm-pane').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.lm-tab-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('lm-'+tab).classList.add('active');
+  document.querySelector(`.lm-tab-btn[data-tab="${tab}"]`).classList.add('active');
+  if(tab==='person'){setTimeout(()=>document.getElementById('lookupSearch').focus(),50);}
+}
+function populateLookup(){
+  // 日期清單
+  const di=parsed._dateIndex||{};
+  const dateHTML=parsed.days.map(d=>{
+    const idx=di[d.tab];
+    const s=d.summary;
+    return `<div class="lm-item" onclick="jumpToSlide(${idx});closeLookup()">
+      <span class="nm">${rocYear(d.year)}.${d.dateStr.replace('/','.')}<small>${d.week}</small></span>
+      <span class="meta">${s.people} 人 · ${s.cases} 件 · FYC <b>${fmt(s.fyc)}</b></span>
+      <span class="go">→</span>
+    </div>`;
+  }).join('');
+  // 月累積總覽 + 各日捷徑
+  const summary=`<div class="lm-item" style="background:rgba(241,196,15,.08);border-color:rgba(241,196,15,.3);cursor:default">
+    <span class="nm" style="color:var(--gold-primary)">📊 區間累計</span>
+    <span class="meta">${parsed.rangeLabel} · 共 ${parsed.days.length} 天</span>
+  </div>`;
+  document.getElementById('lm-date').innerHTML=summary+(dateHTML||'<div class="lm-empty">尚無日期</div>');
+  // 月累積排名指標
+  const rankShortcut=`<div class="lm-item" onclick="jumpToSlide(${parsed._rankSlideIdx});closeLookup()">
+    <span class="nm">🏅 月累積英雄榜</span><span class="meta">TOP 5 FYC / 保費 / 件數</span><span class="go">→</span>
+  </div>
+  <div class="lm-item" onclick="jumpToSlide(${parsed._unitSlideIdx});closeLookup()">
+    <span class="nm">🎯 單位責任額達成率</span><span class="meta">累計 ${parsed.days.length} 天</span><span class="go">→</span>
+  </div>`;
+  document.getElementById('lm-date').innerHTML+=rankShortcut;
+  updateLookupSearch();
+}
+function updateLookupSearch(){
+  const inp=document.getElementById('lookupSearch'); if(!inp)return;
+  const q=inp.value.trim();
+  const idx=parsed._personIndex||{};
+  const pc=parsed.personCum||{};
+  let names=Object.keys(idx);
+  if(q)names=names.filter(n=>n.includes(q));
+  // 依累積 FYC 由大到小
+  names.sort((a,b)=>(pc[b]?.fyc||0)-(pc[a]?.fyc||0));
+  const html=names.slice(0,60).map(n=>{
+    const arr=idx[n];
+    const p=pc[n]||{fyc:0,twd:0,cases:0,office:'',title:''};
+    const dateLabel=arr.map(x=>x.dateStr).join(' · ');
+    const firstIdx=arr[0].slideIdx;
+    return `<div class="lm-item" onclick="jumpToSlide(${firstIdx});closeLookup()">
+      <span class="nm">${n}<small>${p.office||'未列名單'}${p.title?' · '+p.title:''}</small></span>
+      <span class="meta">${arr.length} 天｜${fmtCount(p.cases)} 件｜FYC <b>${fmt(p.fyc)}</b><br><span style="font-size:.85em">${dateLabel}</span></span>
+      <span class="go">→</span>
+    </div>`;
+  }).join('');
+  document.getElementById('lm-person-results').innerHTML=html||`<div class="lm-empty">${q?'沒有符合「'+q+'」的人員':'尚無人員'}</div>`;
+}
+function jumpToSlide(i){
+  if(typeof i!=='number'||isNaN(i))return;
+  current=Math.max(0,Math.min(i,slides.length-1));
+  if(document.body.classList.contains('grid-mode'))toggleGrid();
+  render();
+}
+
+/* 啟動 */
+if(window.innerWidth<=768){
+  mode='scroll';
+  document.body.classList.add('scroll-mode');
+  document.documentElement.classList.add('scroll-mode');
+}
+buildDeck();
+</script>
+</body>
+</html>
